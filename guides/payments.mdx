@@ -1136,18 +1136,20 @@ when an invite is sent or accepted. The API returns it in one case: a
 the limit fails with `SPLIT_PARTNER_LIMIT_EXCEEDED`, and `details.limit`
 carries the limit.
 
-Both companies must be approved before a split payment can be created: KYC for
-an individual, KYC and KYB for a business, on both sides. The bar is checked
-when the invite is sent and again when the payment is created, not when it
-settles. Your own company failing it returns
+Both companies must be [verified](/guides/withdrawals#verification) before a
+split payment can be created in production: the owner's identity verification
+and, for a business, the company verification, approved on both sides. The bar
+is checked when the invite is sent and again when the payment is created, not
+when it settles. Your own company failing it returns
 `403 SPLIT_ORIGINATOR_NOT_APPROVED`. A recipient that has not accepted returns
 `SPLIT_RELATIONSHIP_PENDING` whatever the reason, or
 `SPLIT_RELATIONSHIP_DECLINED` if it refused your invitation; one that had
 accepted and has since stopped meeting the bar returns
 `SPLIT_RECIPIENT_NOT_APPROVED`.
 
-In sandbox the flow is identical but the KYC gate does not apply, so the whole
-invite → accept → split cycle is testable with unverified sandbox companies.
+In sandbox the flow is identical but the verification gate does not apply, so
+the whole invite → accept → split cycle is testable with unverified sandbox
+companies.
 
 ### What a recipient sees
 

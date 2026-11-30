@@ -1216,7 +1216,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "Withdrawals blocked for this account. Codes: `WITHDRAWALS_BLOCKED`, `VERIFICATION_REQUIRED`, `CREDITOR_DOCUMENT_UNAVAILABLE`, `SANDBOX_COMPANY_PRODUCTION_BLOCKED`, `CREDITOR_DOCUMENT_OVERRIDE_FORBIDDEN`, `WITHDRAWAL_PROVIDER_OVERRIDE_FORBIDDEN`.",
+            "description": "Withdrawals blocked for this account. Codes: `WITHDRAWALS_BLOCKED`, `VERIFICATION_REQUIRED`, `CREDITOR_DOCUMENT_UNAVAILABLE`, `SANDBOX_COMPANY_PRODUCTION_BLOCKED`, `CREDITOR_DOCUMENT_OVERRIDE_FORBIDDEN`, `WITHDRAWAL_PROVIDER_OVERRIDE_FORBIDDEN`. `VERIFICATION_REQUIRED`: the company is not verified; a production withdrawal needs the owner's identity verification and, for a business, the company verification, both approved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4256,7 +4256,7 @@
           "recipientCompanyId": {
             "type": "string",
             "format": "uuid",
-            "description": "Company id of the YuvexPay account that receives this share. Must be a company other than your own, unique within `splits`, in the same environment as the payment (an approved split platform connected in sandbox is the exception), approved (KYC, plus KYB for a business), and it must have accepted split payments from your company. An approved split platform that is not connected yet can be named when the request carries its key in `X-Split-Platform-Key`. A split to an approved platform is limited by its fee cap (`SPLIT_FEE_CAP_EXCEEDED`)."
+            "description": "Company id of the YuvexPay account that receives this share. Must be a company other than your own, unique within `splits`, in the same environment as the payment (an approved split platform connected in sandbox is the exception), verified on a production payment (the owner's identity verification, plus the company verification for a business), and it must have accepted split payments from your company. An approved split platform that is not connected yet can be named when the request carries its key in `X-Split-Platform-Key`. A split to an approved platform is limited by its fee cap (`SPLIT_FEE_CAP_EXCEEDED`)."
           },
           "type": {
             "type": "string",

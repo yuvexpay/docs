@@ -99,21 +99,21 @@ All errors follow a consistent structure:
 
 | Code | Status | Description |
 |------|--------|-------------|
-| `PAYMENT_CREATION_BLOCKED` | 403 | The account is currently not allowed to create payments (KYB pending or suspended). |
+| `PAYMENT_CREATION_BLOCKED` | 403 | Payment creation is blocked for your company: YuvexPay blocked it, for example during a compliance review, or the account owner asked to delete the account. It is not a verification gate: a company that is not verified can still create payments. |
 | `PAYMENT_METHOD_NOT_ENABLED` | 403 | A method in `methods` is not enabled for your account, and `details.method` names it. If card payments are enabled for your account but card acceptance is temporarily unavailable, a request gets this error only when `CARD` is its only method; with other methods, the payment is created without `CARD`. See [Card payments](/guides/payments#card-payments). |
 | `AMOUNT_REQUIRED` | 400 | A direct amount is required when no `productId` is supplied. |
 | `CUSTOMER_DATA_REQUIRED` | 400 | The selected payment method requires customer data and none was provided. |
 | `CARD_PAYMENTS_NOT_AVAILABLE_VIA_API` | 400 | Card payments are not accepted through the API. Returned for a `card` object, for `CARD` in `methods` in headless mode (`mode` omitted or `"headless"`), and for any of these fields at the top level of the body: `deviceInfo`, `remoteIp`, `holderInfo`, `authorizeOnly`, `creditCard`, `creditCardHolderInfo`, `creditCardToken`, `installmentCount`, `installmentValue`, `totalValue`. It takes precedence over validation and authentication errors, so the request gets this `400` even without a valid API key, and the card data is not stored or logged. The message is always `Pagamentos com cartão não são aceitos pela API. Use o checkout hospedado: crie o pagamento com mode "hosted" e envie o pagador para o checkoutUrl.` Create the payment with `mode: "hosted"` and send the payer to `checkoutUrl`: see [Card payments](/guides/payments#card-payments). |
 | `SPLIT_RECIPIENT_LIMIT_EXCEEDED` | 400 | `splits` carries more entries than the recipient limit configured for your account (three by default). |
 | `SPLIT_SELF_RECIPIENT` | 400 | A split names your own company as the recipient. |
-| `SPLIT_ORIGINATOR_NOT_APPROVED` | 403 | Your own company has not completed KYC (and KYB, for a business), so it cannot originate split payments. |
+| `SPLIT_ORIGINATOR_NOT_APPROVED` | 403 | Your own company is not [verified](/guides/withdrawals#verification), so it cannot originate split payments in production. |
 | `SPLIT_AMOUNT_EXCEEDS_NET` | 400 | The splits total more than `netAmount`. The message names the overflow; nothing is clamped. |
 | `SPLIT_RELATIONSHIP_PENDING` | 400 | The recipient has not accepted split payments from your company yet. This is the single answer for every recipient that cannot receive a split yet, apart from a pair that declined or was revoked — both need an invitation your company already sent — so it reads the same whether or not the company ID exists and cannot be used to probe for company IDs. |
 | `SPLIT_RELATIONSHIP_REQUEST_LIMIT` | 400 | Your company already has the maximum number of split requests awaiting an answer (20 by default, per environment). Wait for answers before naming new recipients. |
 | `SPLIT_RELATIONSHIP_REVOKED` | 400 | The relationship was revoked, by either side. Revocation is forward-only: payments created before it still settle. |
 | `SPLIT_RELATIONSHIP_DECLINED` | 400 | The recipient refused your company's invitation to receive splits. `details.recipients` names the company IDs that declined. Send a new invitation from the dashboard to ask again. |
 | `SPLIT_RECIPIENT_INACTIVE` | 400 | A recipient that had accepted the relationship is no longer active. |
-| `SPLIT_RECIPIENT_NOT_APPROVED` | 400 | A recipient that had accepted the relationship no longer meets KYC (and KYB, for a business). Approval is checked when the payment is created. |
+| `SPLIT_RECIPIENT_NOT_APPROVED` | 400 | A recipient that had accepted the relationship is no longer [verified](/guides/withdrawals#verification). Verification is checked when a production payment is created. |
 | `SPLIT_ENVIRONMENT_MISMATCH` | 400 | A recipient that had accepted the relationship is in the other environment. |
 | `SPLIT_FEE_CAP_EXCEEDED` | 400 | A split to an approved [split platform](/guides/split-platforms) is above its fee cap. `details.recipientCompanyId` names the platform and `details.feeCap` the cap applied, in percent of `amount`. A `PERCENTAGE` split must be at most the cap, and a `FIXED` one at most `amount × cap / 100`. |
 | `SPLIT_PLATFORM_SUSPENDED` | 400 | The recipient is a split platform your company is connected to with a fee cap, and its approval was withdrawn. `details.recipientCompanyId` names it. New payments cannot split to it while it is not approved. |
@@ -179,10 +179,10 @@ checkout only.
 | `WITHDRAWAL_RECIPIENT_DOCUMENT_MISMATCH` | 400 | The network rejected the payout: the creditor document does not match the PIX key holder. |
 | `WITHDRAWAL_PIX_KEY_BLOCKED` | 400 | This PIX key was recently rejected by the network for the document used. |
 | `BLOCKLIST_DENIED` | 400 | The destination is blocked by platform risk policy. |
-| `CREDITOR_DOCUMENT_UNAVAILABLE` | 403 | The creditor document fell through to your own tax id and it is not on file. Complete KYB/KYC, or send `destination.recipientDocument`. |
+| `CREDITOR_DOCUMENT_UNAVAILABLE` | 403 | The creditor document fell through to your own tax id and it is not on file. Send `destination.recipientDocument`, or contact support. |
 | `CREDITOR_DOCUMENT_SOURCE_NOT_SUPPORTED` | 400 | `creditorDocumentSource` was sent to `POST /v1/withdrawals`. The field is dashboard-only and is rejected rather than ignored. Send `destination.recipientDocument` instead. |
 | `CREDITOR_DOCUMENT_UNREADABLE` | 500 | Your tax id is on file but could not be read. No money moved, and retrying will not help — this is a platform-side fault. Send `destination.recipientDocument` to unblock, or contact support. |
-| `VERIFICATION_REQUIRED` | 403 | Account verification is required before withdrawals can be processed. |
+| `VERIFICATION_REQUIRED` | 403 | Your company is not [verified](/guides/withdrawals#verification). A production withdrawal needs the owner's identity verification approved and, for a business, the company verification approved too. A verification still in review does not count yet. Sandbox withdrawals are not affected. |
 | `SANDBOX_COMPANY_PRODUCTION_BLOCKED` | 403 | A production request was made by an account that is still sandbox-only. |
 | `WITHDRAWAL_PROVIDER_UNAVAILABLE` | 503 | No PIX route could accept the payout. No money moved; retry with a new idempotency key. |
 | `WITHDRAWAL_TEMPORARILY_UNAVAILABLE` | 503 | The request was abandoned before reaching the network. No money moved. |

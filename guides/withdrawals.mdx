@@ -106,6 +106,29 @@ from there rather than hardcoding `2.49`.
   key belongs to someone other than you. See
   [Recipient document](#recipient-document).
 
+## Verification
+
+A production withdrawal needs a verified company. A company is verified when
+the owner's identity verification is approved and, for a business (CNPJ), the
+company verification is approved too. Until then, `POST /v1/withdrawals` with a
+production key returns `403 VERIFICATION_REQUIRED`. Verification is not needed
+to leave sandbox, to create payments or to withdraw in sandbox.
+
+The owner starts the verification in the dashboard under **Perfil** (Profile)
+or in the app, and completes it in a hosted flow run by Truthbind, the identity
+verification provider YuvexPay uses. The flow checks an identity document and a
+liveness capture against the document photo and, for a business, the company
+registry data, its ownership and the identity of the representative, partners
+above 25% and ultimate beneficial owners. A verification still in review does
+not count until it is approved.
+
+Approvals from YuvexPay's previous verification process keep counting until the
+deadline shown in the dashboard. After it, only a verification completed
+through Truthbind counts.
+
+The same rule decides whether a company can originate or receive
+[split payments](/guides/payments#splits) in production.
+
 ## Recipient document
 
 Every PIX payout carries a **creditor document** — the CPF or CNPJ of the
@@ -311,9 +334,9 @@ even for a withdrawal id that belongs to your own account.
 | `RECIPIENT_DOCUMENT_MISMATCH` | 400 | `destination.recipientDocument` disagrees with a CPF or CNPJ `destination.pixKey`. |
 | `WITHDRAWAL_PIX_KEY_BLOCKED` | 400 | This PIX key was rejected by the destination institution within the last 7 days (account not found, closed or blocked) and is short-circuited for this account. Use a different key — resending the same key with a different document does not clear the block. |
 | `BLOCKLIST_DENIED` | 400 | The destination is blocked by platform risk policy. |
-| `CREDITOR_DOCUMENT_UNAVAILABLE` | 403 | The creditor document fell through to your own tax id and it is not on file. Complete KYB/KYC, or send `destination.recipientDocument`. |
+| `CREDITOR_DOCUMENT_UNAVAILABLE` | 403 | The creditor document fell through to your own tax id and it is not on file. Send `destination.recipientDocument`, or contact support. |
 | `CREDITOR_DOCUMENT_SOURCE_NOT_SUPPORTED` | 400 | `creditorDocumentSource` was sent to the public API. The field is dashboard-only. Send `destination.recipientDocument` instead. |
-| `VERIFICATION_REQUIRED` | 403 | The account requires additional verification before withdrawals can be processed. |
+| `VERIFICATION_REQUIRED` | 403 | Your company is not verified: the owner's identity verification and, for a business, the company verification must both be approved before a production withdrawal. See [Verification](#verification). |
 | `SANDBOX_COMPANY_PRODUCTION_BLOCKED` | 403 | A production request was made by an account that is still sandbox-only. |
 | `IDEMPOTENCY_PAYLOAD_MISMATCH` | 409 | The idempotency key was already used with a different request body. |
 | `IDEMPOTENCY_CONFLICT` | 409 | A request with this idempotency key is still in flight, or the key was already consumed by a withdrawal that is no longer replayable from the 24-hour idempotency cache. |
