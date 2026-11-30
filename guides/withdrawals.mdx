@@ -114,12 +114,14 @@ company verification is approved too. Until then, `POST /v1/withdrawals` with a
 production key returns `403 VERIFICATION_REQUIRED`. Verification is not needed
 to leave sandbox, to create payments or to withdraw in sandbox.
 
-The owner starts the verification in the dashboard under **Perfil** (Profile)
-or in the app, and completes it in a hosted flow run by Truthbind, the identity
-verification provider YuvexPay uses. The flow checks an identity document and a
-liveness capture against the document photo and, for a business, the company
-registry data, its ownership and the identity of the representative, partners
-above 25% and ultimate beneficial owners. A verification still in review does
+Verification is started in the dashboard under **Perfil** (Profile) or in the
+app, and completed in a hosted flow run by Truthbind, the identity verification
+provider YuvexPay uses. The owner completes their identity verification first;
+the company verification can then be started by the owner or by a team member
+allowed to submit it. The flow checks an identity document and a liveness
+capture against the document photo and, for a business, the company registry
+data, its ownership and the identity of the representative, partners above 25%
+and ultimate beneficial owners. A verification still in review does
 not count until it is approved.
 
 Approvals from YuvexPay's previous verification process keep counting until the
