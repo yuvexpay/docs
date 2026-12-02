@@ -4547,7 +4547,7 @@
               },
               "address": {
                 "type": "object",
-                "description": "Payer address. Boletos are registered with it: send it on every BOLETO payment. A boleto without it may be refused with 422 BOLETO_PAYER_ADDRESS_REQUIRED.",
+                "description": "Payer address. Boletos are registered with it: send it when you create a boleto with `methods: [\"BOLETO\"]` in headless mode. A boleto without it may be refused with 422 BOLETO_PAYER_ADDRESS_REQUIRED, and the payment is recorded as `CANCELLED`. A hosted payment ignores it: the hosted checkout asks the payer for the address when they pick Boleto, even with `skip_customer=1`, and a refused boleto leaves the payment `PENDING_METHOD_SELECTION`.",
                 "required": [
                   "zipCode",
                   "street",

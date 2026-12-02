@@ -106,8 +106,10 @@ is recorded as `CANCELLED`: the charge was not created, so retry with a new
 ## Boleto errors
 
 Send `customer.address` (`zipCode`, `street`, `number`, `district`, `city`,
-`state`) on every boleto payment: boletos are registered with the payer address,
-and a boleto without it can be refused with `422 BOLETO_PAYER_ADDRESS_REQUIRED`.
+`state`) when you create a boleto with `methods: ["BOLETO"]` in headless mode:
+boletos are registered with the payer address, and a boleto without it can be
+refused with `422 BOLETO_PAYER_ADDRESS_REQUIRED`. On a hosted payment the
+checkout asks the payer instead: see [Boleto address](#boleto-address).
 A boleto may come without a PDF: pay it with `methodData.digitableLine`, and
 expect `400 BOLETO_PDF_UNAVAILABLE` from `GET /v1/payments/{paymentId}/boleto`.
 
@@ -118,6 +120,13 @@ expect `400 BOLETO_PDF_UNAVAILABLE` from `GET /v1/payments/{paymentId}/boleto`.
 | `400 PROVIDER_REJECTED` | The payment was refused. The payment is recorded as `CANCELLED`. The message is generic and does not say why. |
 | `503 PROVIDER_TEMPORARILY_UNAVAILABLE` | The charge was not created. The payment is recorded as `CANCELLED`. Retry later. |
 | `502 PROVIDER_TEMPORARILY_UNAVAILABLE` | The outcome is not known yet. The payment stays `PROCESSING` until it is resolved, which can take 15 minutes or more, and then either continues normally or ends `CANCELLED`. |
+
+The table is what `POST /v1/payments` does. On the hosted checkout a refused
+boleto does not cancel the payment: after `BOLETO_PAYER_ADDRESS_REQUIRED`,
+`BOLETO_DISCOUNT_UNSUPPORTED`, `PROVIDER_REJECTED` or a `503`, the payment goes
+back to `PENDING_METHOD_SELECTION` and the payer can correct the address or pick
+another method on the same payment. A `502` leaves it `PROCESSING` on both
+paths.
 
 `methodData` is `null` while a boleto payment is `PROCESSING` after a `502`,
 and on a payment recorded `CANCELLED` before a charge was created.
@@ -418,6 +427,21 @@ On a card payment, `GET /v1/payments/{paymentId}` returns
 card, `debit` when it was charged as a debit card, and `null` when the funding
 type is not known, including older payments. Webhook bodies do not carry it.
 
+### Boleto address
+
+Boletos are registered with the payer address, so the hosted checkout asks for
+it when the payer picks **Boleto**:
+
+1. The payer types the CEP. The checkout fills in the street, district, city
+   and UF from it.
+2. The payer confirms or corrects them and adds the number and, if there is
+   one, the complement.
+
+The checkout checks the address before it creates the boleto. It asks for the
+address even with `skip_customer=1`, and it does not read a `customer.address`
+sent on `POST /v1/payments` for a hosted payment. For what happens to the
+payment when the boleto is refused, see [Boleto errors](#boleto-errors).
+
 ### Signed success redirect
 
 When a hosted payment with a `completionUrl` reaches `PAID`, `CONFIRMED` or
@@ -713,9 +737,10 @@ https://checkout.yuvexpay.com/checkout/fa1c0a85-7c29-4e3a-9e07-5b1a7b6d1234?skip
   [`CHECKOUT_ABANDONED`](/guides/webhooks#abandoned-checkouts) and the
   [recovery kit](#recovery-kit) starts the first time the checkout is opened
   while the payment is waiting for a method, with or without `skip_customer=1`.
-- `skip_address=1` is accepted but has no effect today. `POST /v1/payments` has
-  no address fields, so there is never an address to skip, and a card payment
-  keeps asking for the CEP and the street number.
+- `skip_address=1` is accepted but has no effect. A hosted payment never
+  carries an address the checkout can reuse, so there is never an address to
+  skip: a card payment keeps asking for the CEP and the street number, and a
+  boleto asks for the address as described in [Boleto address](#boleto-address).
 - Personal data in the URL is ignored. The checkout never fills the form from
   query parameters such as `name`, `email` or `document`: send the payer's data
   in `customer` when you create the payment.

@@ -38,11 +38,19 @@ rss: true
 
   - `POST /v1/payments` aceita `customer.address` com `zipCode` (CEP de 8
     dígitos), `street`, `number`, `complement`, `district`, `city` e `state`
-    (UF). O campo é opcional; envie-o em todo pagamento com `BOLETO`.
+    (UF). O campo é opcional; envie-o ao criar um boleto com
+    `methods: ["BOLETO"]` em modo headless.
+  - No checkout hospedado, o pagador digita o endereço quando escolhe boleto:
+    primeiro o CEP, que preenche rua, bairro, cidade e UF, depois o número e o
+    complemento. Isso vale mesmo com `skip_customer=1`. Um `customer.address`
+    enviado ao criar um pagamento hospedado não é lido, e `skip_address=1`
+    continua sem efeito.
   - Um boleto sem endereço completo pode ser recusado com
     `422 BOLETO_PAYER_ADDRESS_REQUIRED`, e um boleto com `boleto.discount`, com
-    `422 BOLETO_DISCOUNT_UNSUPPORTED`. Nos dois casos o pagamento fica
-    `CANCELLED` e nada é cobrado.
+    `422 BOLETO_DISCOUNT_UNSUPPORTED`. Em `POST /v1/payments`, nos dois casos o
+    pagamento fica `CANCELLED` e nada é cobrado. No checkout hospedado ele volta
+    para `PENDING_METHOD_SELECTION`, e o pagador pode corrigir o endereço ou
+    escolher outro método.
   - Um boleto pode vir sem PDF. `GET /v1/payments/{paymentId}/boleto` responde
     `400 BOLETO_PDF_UNAVAILABLE`, e o pagador paga por
     `methodData.digitableLine`.
