@@ -862,7 +862,7 @@
       "get": {
         "operationId": "getPaymentBoleto",
         "summary": "Download boleto PDF",
-        "description": "Download the boleto PDF for a payment whose method is BOLETO. The response is the PDF binary; clients should treat the body as `application/pdf`.",
+        "description": "Download the boleto PDF for a payment whose method is BOLETO. The response is the PDF binary; clients should treat the body as `application/pdf`. Some boleto issuers do not provide a PDF: the request then answers 400 BOLETO_PDF_UNAVAILABLE, and the payer pays with methodData.digitableLine.",
         "tags": [
           "Payments"
         ],
@@ -4544,6 +4544,54 @@
               "phone": {
                 "type": "string",
                 "description": "Payer phone number in national or international format."
+              },
+              "address": {
+                "type": "object",
+                "description": "Payer address. Boletos are registered with it: send it on every BOLETO payment. A boleto without it may be refused with 422 BOLETO_PAYER_ADDRESS_REQUIRED.",
+                "required": [
+                  "zipCode",
+                  "street",
+                  "district",
+                  "city",
+                  "state"
+                ],
+                "properties": {
+                  "zipCode": {
+                    "type": "string",
+                    "description": "CEP, 8 digits, with or without the hyphen.",
+                    "example": "01310-100"
+                  },
+                  "street": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Av. Paulista"
+                  },
+                  "number": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "1000"
+                  },
+                  "complement": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Sala 12"
+                  },
+                  "district": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "Bela Vista"
+                  },
+                  "city": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "example": "São Paulo"
+                  },
+                  "state": {
+                    "type": "string",
+                    "description": "Two-letter UF.",
+                    "example": "SP"
+                  }
+                }
               }
             }
           },

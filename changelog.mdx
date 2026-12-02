@@ -5,6 +5,30 @@ rss: true
 ---
 
 <Update
+  label="2026-12-02"
+  tags={["Pagamentos"]}
+  rss={{
+    title: "2026-12-02: endereço do pagador no boleto",
+    description: "POST /v1/payments aceita customer.address (zipCode, street, number, complement, district, city, state). Um boleto sem endereço pode ser recusado com 422 BOLETO_PAYER_ADDRESS_REQUIRED; um boleto com boleto.discount pode ser recusado com 422 BOLETO_DISCOUNT_UNSUPPORTED. Um boleto pode vir sem PDF: GET /v1/payments/{paymentId}/boleto responde 400 BOLETO_PDF_UNAVAILABLE e o pagador paga pela linha digitável."
+  }}
+>
+  ## Endereço do pagador no boleto
+
+  - `POST /v1/payments` aceita `customer.address` com `zipCode` (CEP de 8
+    dígitos), `street`, `number`, `complement`, `district`, `city` e `state`
+    (UF). O campo é opcional; envie-o em todo pagamento com `BOLETO`.
+  - Um boleto sem endereço completo pode ser recusado com
+    `422 BOLETO_PAYER_ADDRESS_REQUIRED`, e um boleto com `boleto.discount`, com
+    `422 BOLETO_DISCOUNT_UNSUPPORTED`. Nos dois casos o pagamento fica
+    `CANCELLED` e nada é cobrado.
+  - Um boleto pode vir sem PDF. `GET /v1/payments/{paymentId}/boleto` responde
+    `400 BOLETO_PDF_UNAVAILABLE`, e o pagador paga por
+    `methodData.digitableLine`.
+
+  Detalhes no [guia de pagamentos](/guides/payments#boleto-errors).
+</Update>
+
+<Update
   label="2026-11-09"
   tags={["Saques"]}
   rss={{

@@ -105,8 +105,16 @@ is recorded as `CANCELLED`: the charge was not created, so retry with a new
 
 ## Boleto errors
 
+Send `customer.address` (`zipCode`, `street`, `number`, `district`, `city`,
+`state`) on every boleto payment: boletos are registered with the payer address,
+and a boleto without it can be refused with `422 BOLETO_PAYER_ADDRESS_REQUIRED`.
+A boleto may come without a PDF: pay it with `methodData.digitableLine`, and
+expect `400 BOLETO_PDF_UNAVAILABLE` from `GET /v1/payments/{paymentId}/boleto`.
+
 | Response | Meaning |
 |----------|---------|
+| `422 BOLETO_PAYER_ADDRESS_REQUIRED` | `customer.address` is missing or incomplete. The payment is recorded as `CANCELLED`. Retry with the address and a new `externalId`. |
+| `422 BOLETO_DISCOUNT_UNSUPPORTED` | `boleto.discount` is not accepted for this boleto yet. The payment is recorded as `CANCELLED`. Retry without the discount and with a new `externalId`. |
 | `400 PROVIDER_REJECTED` | The payment was refused. The payment is recorded as `CANCELLED`. The message is generic and does not say why. |
 | `503 PROVIDER_TEMPORARILY_UNAVAILABLE` | The charge was not created. The payment is recorded as `CANCELLED`. Retry later. |
 | `502 PROVIDER_TEMPORARILY_UNAVAILABLE` | The outcome is not known yet. The payment stays `PROCESSING` until it is resolved, which can take 15 minutes or more, and then either continues normally or ends `CANCELLED`. |
