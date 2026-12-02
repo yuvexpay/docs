@@ -1216,7 +1216,7 @@
             "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "description": "Withdrawals blocked for this account. Codes: `WITHDRAWALS_BLOCKED`, `VERIFICATION_REQUIRED`, `CREDITOR_DOCUMENT_UNAVAILABLE`, `SANDBOX_COMPANY_PRODUCTION_BLOCKED`, `CREDITOR_DOCUMENT_OVERRIDE_FORBIDDEN`, `WITHDRAWAL_PROVIDER_OVERRIDE_FORBIDDEN`. `VERIFICATION_REQUIRED`: the company is not verified; a production withdrawal needs the owner's identity verification and, for a business, the company verification, both approved.",
+            "description": "Withdrawals blocked for this account. Codes: `WITHDRAWALS_BLOCKED`, `VERIFICATION_REQUIRED`, `CREDITOR_DOCUMENT_UNAVAILABLE`, `SANDBOX_COMPANY_PRODUCTION_BLOCKED`, `CREDITOR_DOCUMENT_OVERRIDE_FORBIDDEN`, `WITHDRAWAL_PROVIDER_OVERRIDE_FORBIDDEN`, `CLOSED_ACCOUNT_OWN_KEY_REQUIRED`. `CLOSED_ACCOUNT_OWN_KEY_REQUIRED`: the account was closed under the MED rules; withdraw only to a PIX key that is the CPF or CNPJ of the account holder. `VERIFICATION_REQUIRED`: the company is not verified; a production withdrawal needs the owner's identity verification and, for a business, the company verification, both approved.",
             "content": {
               "application/json": {
                 "schema": {

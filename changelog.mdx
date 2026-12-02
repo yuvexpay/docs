@@ -6,6 +6,28 @@ rss: true
 
 <Update
   label="2026-12-02"
+  tags={["Saques"]}
+  rss={{
+    title: "2026-12-02: saque de conta encerrada só para chave do titular",
+    description: "Uma conta encerrada pelas regras de MED dos Termos de Uso só saca, depois da retenção, para uma chave PIX que seja o CPF ou o CNPJ do titular. Outros destinos respondem 403 CLOSED_ACCOUNT_OWN_KEY_REQUIRED."
+  }}
+>
+  ## Saque de conta encerrada só para chave do titular
+
+  - Uma conta encerrada pelas regras de MED dos Termos de Uso tem novas
+    cobranças bloqueadas (`403 PAYMENT_CREATION_BLOCKED`) e o saldo retido
+    pelo prazo dos Termos.
+  - Depois da retenção, `POST /v1/withdrawals` só aceita uma chave PIX que
+    seja o CPF ou o CNPJ do titular da conta. Outro destino responde
+    `403 CLOSED_ACCOUNT_OWN_KEY_REQUIRED`.
+  - `GET /v1/withdrawals/limits` já mostra em `currentLimit` o limite reduzido
+    pelas regras de MED (pontuação de risco baixa ou período inicial da conta).
+
+  Detalhes no [guia de saques](/guides/withdrawals).
+</Update>
+
+<Update
+  label="2026-12-02"
   tags={["Pagamentos"]}
   rss={{
     title: "2026-12-02: endereço do pagador no boleto",
