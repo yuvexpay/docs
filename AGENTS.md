@@ -4,6 +4,10 @@
 
 # Documentation project instructions
 
+## Code
+
+- Only functional comments are allowed: tool directives (`eslint-disable`, `@ts-expect-error`, `prettier-ignore`, `/// <reference>`, shebangs and the like), the placeholder an intentionally empty block needs to pass eslint, comments in config files, `.env` section separators and generated files. No other comment anywhere in the code, tests included: explanations go in the commit message or the final report.
+
 ## About this project
 
 - This is a documentation site built on [Mintlify](https://mintlify.com)
