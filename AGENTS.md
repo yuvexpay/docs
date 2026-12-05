@@ -4,9 +4,20 @@
 
 # Documentation project instructions
 
+## Delivery
+
+- When we already skipped the question phase and started, work autonomously end to end. Don't stop mid-task for approval.
+- Only ask when genuinely blocked: a product decision, or data only I have.
+- No progress narration, no partial conclusions. Send ONE final report at the end, with everything in it.
+- You have no access to production (DB, Redis, Mongo, the server). Never write "run this query" as an instruction to yourself — write the script/query in the final report for me to run.
+
 ## Code
 
 - Only functional comments are allowed: tool directives (`eslint-disable`, `@ts-expect-error`, `prettier-ignore`, `/// <reference>`, shebangs and the like), the placeholder an intentionally empty block needs to pass eslint, comments in config files, `.env` section separators and generated files. No other comment anywhere in the code, tests included: explanations go in the commit message or the final report.
+- Money is never a float: Decimal end to end, integer cents in event payloads.
+- No AI slop: no decorative status badges, no redundant descriptors, no filler sub-sections, no "illustrative simulation" labels.
+- Use the latest STABLE version of every lib/framework. Verify in real time — don't trust training memory. If you don't know a version, read the official docs.
+- Third-party APIs: validate the payload field by field against the official docs before shipping, and use the provider's test mode first.
 
 ## About this project
 
