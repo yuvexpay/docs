@@ -77,7 +77,8 @@ full one.
 A recipient that has already withdrawn its share goes negative. The shortfall is
 never moved onto the originating company, and
 `INSUFFICIENT_BALANCE_FOR_REFUND` is evaluated against the originating
-company's share only — a recipient never blocks a refund. When a debit lands on
+company's share and the kept processing fee only — a recipient never blocks a
+refund. When a debit lands on
 a share that is still in the recipient's rolling reserve, that payment's reserve
 hold is released first and the debit is written against it.
 
@@ -85,14 +86,24 @@ A PIX MED freezes each party's proportional share the same way.
 
 ## Fees on refunds, MED and chargebacks
 
-A refund you issue debits your balance net of the processing fee: the fee is
-returned in proportion to the refunded amount, except in the case described in
+The processing fee is not returned. A refund you issue, full or partial,
+debits your balance the full amount returned to the payer, and
+`INSUFFICIENT_BALANCE_FOR_REFUND` is evaluated against that debit. The same
+holds for a refund from a [payer's request](#refunds-requested-by-the-payer),
+whether you approved it, it was approved automatically or YuvexPay made it, for
+a PIX MED that returns funds and for a chargeback. When the fee was passed to
+the payer (`passFeeToPayer`), the payer gets back their share of what they
+paid, fee included, and that is what is debited. Nothing changes for the
+payer. On a split payment the recipients are debited in proportion to what
+they received, and the kept fee is debited from the originating company; the
+debit of a PIX MED or a chargeback is apportioned across the parties the same
+way.
+
+This applies to refunds created from 2026-12-11. A refund created before that
+date finishes under the earlier rule: a refund you issued debits your balance
+net of the processing fee, returned in proportion to the refunded amount,
+except in the case described in
 [refunds below a redeemed rewards prize](#refunds-below-a-redeemed-rewards-prize).
-A PIX MED that returns funds, a chargeback and a
-[refund YuvexPay makes](#refunds-requested-by-the-payer) after a refund request
-from the payer debit the full amount returned to the payer, and the processing
-fee is not returned. On a split payment the debit of a PIX MED or a chargeback
-is apportioned across the parties the same way.
 
 If the card dispute is won, the amount debited for the chargeback is credited back to your balance, the processing fee stays with YuvexPay, and the payment returns to the status it had before the chargeback: `PAID`, `CONFIRMED`, `REFUNDED` or `PARTIAL_REFUND`. On a split payment each party is credited back the
 share it was debited. You are notified in the dashboard, and the payment's
@@ -106,7 +117,8 @@ won, the refunded part is credited back to your balance.
 
 ### Refunds below a redeemed rewards prize
 
-A refund you issue keeps the processing fee when your verified CPF or CNPJ has
+This case only applies to refunds created before 2026-12-11. A refund you
+issued keeps the processing fee when your verified CPF or CNPJ has
 redeemed a rewards prize that YuvexPay approved, and the refund takes that
 document's counted volume below the threshold of the highest such prize. The
 counted volume is the sum, across every company with that document, of the
@@ -224,6 +236,6 @@ network, such as the return of a PIX MED.
 | `REFUND_ALREADY_PERFORMED` | The payment was already partially refunded. A payment can be refunded once. |
 | `REFUND_IN_PROGRESS` | A refund is currently in flight against this payment. Retry only if that refund fails. |
 | `REFUND_NOT_SUPPORTED` | This payment was processed via a method or route that doesn't support refunds via API. |
-| `INSUFFICIENT_BALANCE_FOR_REFUND` | Your available balance is too low to cover the refund. On a split payment, the check covers your own proportional share only. |
+| `INSUFFICIENT_BALANCE_FOR_REFUND` | Your available balance is too low to cover what the refund debits from it. On a split payment, the check covers your own proportional share and the kept processing fee only. |
 | `PSP_REFUND_FAILED` | The underlying network rejected the refund. The funds remain on your balance and you can retry. |
 | `REFUND_REQUIRES_MANUAL_REVIEW` | The payment needs a manual review before it can be refunded. Contact support. |

@@ -5,6 +5,54 @@ rss: true
 ---
 
 <Update
+  label="2026-12-11"
+  tags={["Saques", "Preços", "Reembolsos"]}
+  rss={{
+    title: "2026-12-11: taxa de saque percentual com mínimo e taxas não devolvidas em reembolsos",
+    description: "A taxa de saque passa a ser max(feeMinimum, fee + feePercent × amount / 100), somada ao valor sacado. GET /v1/withdrawals/limits ganha feePercent, feeMinimum e maxAmount; GET /public/pricing ganha withdrawal.percent e withdrawal.minimumFee. A taxa de processamento não é mais devolvida em reembolsos criados a partir de 2026-12-11."
+  }}
+>
+  ## Taxa de saque percentual com mínimo
+
+  - A taxa de um saque passa a ser
+    `max(feeMinimum, fee + feePercent × amount / 100)`, arredondada ao centavo
+    (meio centavo para cima) e somada ao `amount`: quem recebe ganha o
+    `amount`, e o saldo é debitado de `grossAmount = amount + feeAmount`.
+  - `GET /v1/withdrawals/limits` passa a retornar `feePercent` e `feeMinimum`
+    (números) ao lado de `fee`, que agora é só a parte fixa e pode ser `0`. O
+    novo `maxAmount` é o maior `amount` cujo `amount + fee` cabe no saldo
+    disponível, no limite restante, no teto da conta e no limite por saque;
+    `null` quando nenhum valor a partir de `minAmount` cabe.
+  - Em `GET /public/pricing`, `withdrawal` ganha `percent` e `minimumFee`
+    (strings com duas casas ou `null`). `withdrawal.fee` passa a ser a parte
+    fixa: `"0.00"` não quer dizer saque sem taxa.
+  - Os campos `feeAmount`, `grossAmount` e `netAmount` dos saques não mudam de
+    nome nem de significado.
+  - A taxa de saque não é devolvida depois que o saque é enviado, nem quando a
+    instituição de destino devolve o valor. Um saque que não chega a ser
+    enviado devolve o `grossAmount` inteiro.
+
+  ## Taxa não devolvida em reembolsos
+
+  - Em reembolsos criados a partir de 2026-12-11, totais ou parciais, a taxa de
+    processamento não é devolvida: o saldo é debitado do valor inteiro
+    devolvido ao pagador, e `INSUFFICIENT_BALANCE_FOR_REFUND` considera esse
+    débito. Vale para `POST /v1/payments/{paymentId}/refund`, para pedidos de
+    reembolso do comprador, para reembolsos feitos pela YuvexPay, para MED e
+    para chargeback.
+  - Reembolsos criados antes dessa data terminam pela regra anterior.
+
+  ## PIX em `GET /public/pricing`
+
+  - O preço PIX padrão deixa de ser só fixo: em `methods`, o PIX traz a parte
+    percentual em `percent` e a parte fixa em `fixed`. Leia os dois em vez de
+    supor um valor fixo por pagamento.
+
+  Detalhes nos guias de [saques](/guides/withdrawals#fees) e de
+  [reembolsos](/guides/refunds#fees-on-refunds-med-and-chargebacks).
+</Update>
+
+<Update
   label="2026-12-02"
   tags={["Saques"]}
   rss={{

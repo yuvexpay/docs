@@ -12,16 +12,17 @@ asynchronously by the network.
 `amount` is the **net** — the exact value that reaches the recipient. The
 platform fee is added **on top** of it, never deducted from it.
 
-For a request of `amount: 250.00` against the default `R$ 2.49` fee:
+For a request of `amount: 250.00` against a fee of `1%` with a `R$ 1.00`
+minimum:
 
 | Field | Value | Meaning |
 |-------|-------|---------|
 | `amount` (request) | `250.00` | What you asked to send. |
 | `netAmount` | `250.00` | What the recipient receives. Always equal to `amount`. |
-| `feeAmount` | `2.49` | The platform fee, charged on top. |
-| `grossAmount` | `252.49` | `amount + feeAmount`. Debited from your balance. |
+| `feeAmount` | `2.50` | The platform fee, `1%` of `amount`, charged on top. |
+| `grossAmount` | `252.50` | `amount + feeAmount`. Debited from your balance. |
 
-A `R$ 250.00` payout therefore costs you `R$ 252.49`. Your available balance
+A `R$ 250.00` payout therefore costs you `R$ 252.50`. Your available balance
 must hold the **gross**, and `INSUFFICIENT_BALANCE` is evaluated against the
 gross, not against `amount`.
 
@@ -29,16 +30,24 @@ Everything else splits the same way:
 
 - **Daily and nightly limits** count the **gross**. `used` in
   [`GET /v1/withdrawals/limits`](/api-reference/withdrawals/limits) is the sum
-  of `grossAmount` for the day, so the largest `amount` you can request is
-  `remaining - fee`, not `remaining`.
+  of `grossAmount` for the day, so the largest `amount` you can request is the
+  one whose `amount + fee` fits in `remaining`. `maxAmount` returns it.
 - **Per-transaction caps** are compared against the **gross**.
 - **The minimum** is compared against `amount` — the **net**. At the `R$ 10.00`
-  floor, a `R$ 10.00` withdrawal is accepted and debits `R$ 12.49`.
+  floor, a `R$ 10.00` withdrawal is accepted and its fee is the `R$ 1.00`
+  minimum, so it debits `R$ 11.00`.
 
-The fee is fixed per request, not a percentage of it. Your account's active
-value is returned as `fee` by
-[`GET /v1/withdrawals/limits`](/api-reference/withdrawals/limits) — read it
-from there rather than hardcoding `2.49`.
+The fee is a percentage of `amount` plus a fixed part, with a minimum:
+
+```
+feeAmount = max(feeMinimum, fee + feePercent × amount / 100)
+```
+
+rounded half up to the cent. `fee` (the fixed part), `feePercent` and
+`feeMinimum` that apply to your account are returned by
+[`GET /v1/withdrawals/limits`](/api-reference/withdrawals/limits), together
+with `maxAmount`, the largest `amount` you can request right now. Read them
+from there rather than hardcoding them.
 
 ## Constraints
 
@@ -64,7 +73,8 @@ from there rather than hardcoding `2.49`.
   any of this is evaluated.
 
   Both caps are compared against `amount + feeAmount`, so the largest `amount`
-  you can request is the cap minus the fee.
+  you can request is the one whose `amount + feeAmount` fits under the cap.
+  `maxAmount` already accounts for the account-level cap.
 - **Unavailable for the day**: when the payout cannot be processed today, the
   create call fails with `400 WITHDRAWAL_UNAVAILABLE_TODAY` before anything
   reaches the network. The request is recorded as a `CANCELLED` withdrawal, the
@@ -87,7 +97,8 @@ from there rather than hardcoding `2.49`.
   daytime volume.
 - **`used` and `remaining` count the fee**: a withdrawal consumes
   `amount + feeAmount` of your limit. The largest `amount` you can request is
-  therefore `remaining - fee`, not `remaining`.
+  therefore lower than `remaining`; read it from `maxAmount`, which is `null`
+  when no amount at or above `minAmount` fits.
 - **`remaining` can be lower than `currentLimit - used`** when a withdrawal
   ceiling applies to your account. A request above that ceiling fails with
   `400 INSUFFICIENT_BALANCE`, not `WITHDRAWAL_LIMIT_EXCEEDED`.
@@ -213,8 +224,8 @@ The response includes the withdrawal record:
   "withdrawal": {
     "id": "8f3c0a85-7c29-4e3a-9e07-5b1a7b6d1234",
     "txId": "WIT1746280868443K3F9Q",
-    "grossAmount": 252.49,
-    "feeAmount": 2.49,
+    "grossAmount": 252.50,
+    "feeAmount": 2.50,
     "netAmount": 250.00,
     "paymentMethod": "PIX",
     "currency": "BRL",
@@ -237,7 +248,7 @@ withdrawal is created. See [What `amount` means](#what-amount-means).
 | `PENDING`    | Created but not yet picked up by the network. |
 | `PROCESSING` | Submitted to the network and being executed. |
 | `COMPLETED`  | The recipient received the money. Fires `WITHDRAWAL_SENT`. |
-| `FAILED`     | The network rejected the transfer. Funds are returned to your balance and `WITHDRAWAL_FAILED` is fired. |
+| `FAILED`     | The transfer did not reach the recipient. A withdrawal that was never sent returns its whole `grossAmount`, fee included, to your balance; one returned by the destination after it was sent returns only the returned amount (see below). `WITHDRAWAL_FAILED` is fired. |
 | `CANCELLED`  | The withdrawal was cancelled before being submitted. |
 
 Listen for `WITHDRAWAL_SENT` and `WITHDRAWAL_FAILED` webhook events to react
@@ -289,12 +300,18 @@ use `txId` or your own metadata, not the masked `pixKey`.
 
 ## Fees
 
-The platform's withdrawal fee is fixed per request and is reported in the
-`feeAmount` field of every withdrawal. The active value is returned as `fee`
-by [`GET /v1/withdrawals/limits`](/api-reference/withdrawals/limits); the
-platform default is `R$ 2.49`. The fee is charged on top of `amount` and
-counts towards your daily limit. See [What `amount` means](#what-amount-means)
-for the full breakdown.
+The withdrawal fee is `max(feeMinimum, fee + feePercent × amount / 100)`,
+rounded half up to the cent, and is reported in the `feeAmount` field of every
+withdrawal. The terms that apply to your account are returned as `fee`,
+`feePercent` and `feeMinimum` by
+[`GET /v1/withdrawals/limits`](/api-reference/withdrawals/limits); the
+platform's standard terms are published by
+[`GET /public/pricing`](/api-reference/public/pricing) and on the
+[pricing page](https://yuvexpay.com/precos). The fee is charged on top of
+`amount`, counts towards your daily limit and is not returned once the
+withdrawal was sent, even when the destination returns the money later. A
+withdrawal that was never sent returns the fee with the amount. See
+[What `amount` means](#what-amount-means) for the full breakdown.
 
 ## Idempotency
 

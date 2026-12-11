@@ -68,7 +68,7 @@
       "get": {
         "operationId": "getPublicPricing",
         "summary": "Get standard pricing",
-        "description": "Standard prices for the payment methods currently offered, the withdrawal fee, plan facts and sign-up availability. No authentication. Money values are decimal strings with two places. Responses are cacheable for 5 minutes.",
+        "description": "Standard prices for the payment methods currently offered, the withdrawal fee, plan facts and sign-up availability. No authentication. Money values are decimal strings with two places; percent `\"3.00\"` means 3 %. The withdrawal fee is `max(minimumFee, fee + percent × amount / 100)`, rounded half up to the cent and added on top of the amount sent. Responses are cacheable for 5 minutes.",
         "tags": [
           "Public"
         ],
@@ -86,8 +86,8 @@
                   "methods": [
                     {
                       "method": "PIX",
-                      "percent": null,
-                      "fixed": "0.80",
+                      "percent": "3.00",
+                      "fixed": "0.40",
                       "minimumFee": null,
                       "minAmount": "0.01",
                       "maxAmount": "100000.00",
@@ -113,7 +113,9 @@
                     }
                   ],
                   "withdrawal": {
-                    "fee": "2.49",
+                    "fee": "0.00",
+                    "percent": "1.00",
+                    "minimumFee": "1.00",
                     "minAmount": "10.00",
                     "settlementDays": 0
                   },
@@ -377,8 +379,8 @@
                         "id": "5d0f8b6e-3a02-4f5b-9e1c-7c6a4a1b8c9d",
                         "txId": "PAY3f2a8b9c4e6d1f5a7b3c8d2e9f4a6b1c",
                         "amount": 49.9,
-                        "feeAmount": 0.8,
-                        "netAmount": 49.1,
+                        "feeAmount": 1.9,
+                        "netAmount": 48,
                         "status": "NEW",
                         "paymentMethod": "PIX",
                         "currency": "BRL",
@@ -423,8 +425,8 @@
                         "id": "2c7d9e14-5b60-4a83-9f21-6d4e8a0b3c57",
                         "txId": "PAY4d7e2f8a1b3c5d6e9f0a1b2c3d4e5f60",
                         "amount": 49.9,
-                        "feeAmount": 0.8,
-                        "netAmount": 49.1,
+                        "feeAmount": 1.9,
+                        "netAmount": 48,
                         "splits": [
                           {
                             "id": "a1e4c7b2-9d38-4f61-8c05-2b7d6e9f4a31",
@@ -903,7 +905,7 @@
       "post": {
         "operationId": "refundPayment",
         "summary": "Refund a payment",
-        "description": "Issue a full or partial refund for a paid payment. Requires an idempotency key. A payment can be refunded once, fully or partially: after a partial refund a new refund is rejected with `REFUND_ALREADY_PERFORMED`, and after a full refund with `ALREADY_REFUNDED`. While a refund is being processed, a new one is rejected with `400 REFUND_IN_PROGRESS`. A partial refund additionally requires a settled payment and a processing route that supports partial refunds; otherwise it is rejected with `PARTIAL_REFUND_NOT_SUPPORTED`. When the payment carries splits, the refund is apportioned: every party is debited in proportion to what it received, including the originating company, and partial refunds use the same proportions. `INSUFFICIENT_BALANCE_FOR_REFUND` is evaluated against the originating company's share only — a recipient that has already withdrawn its share goes negative instead of blocking the refund, and the shortfall is never moved onto the originating company. When the refund takes the counted volume of your verified CPF or CNPJ below a rewards prize that YuvexPay approved for it, the processing fee is not returned: your balance is debited the full amount returned to the payer, and the kept fee, debited from the originating company only, can take the available balance negative. A `FREE` payment was never charged and returns `400 INVALID_STATUS`.",
+        "description": "Issue a full or partial refund for a paid payment. Requires an idempotency key. A payment can be refunded once, fully or partially: after a partial refund a new refund is rejected with `REFUND_ALREADY_PERFORMED`, and after a full refund with `ALREADY_REFUNDED`. While a refund is being processed, a new one is rejected with `400 REFUND_IN_PROGRESS`. A partial refund additionally requires a settled payment and a processing route that supports partial refunds; otherwise it is rejected with `PARTIAL_REFUND_NOT_SUPPORTED`. When the payment carries splits, the refund is apportioned: every party is debited in proportion to what it received, including the originating company, and partial refunds use the same proportions. `INSUFFICIENT_BALANCE_FOR_REFUND` is evaluated against the originating company's share only — a recipient that has already withdrawn its share goes negative instead of blocking the refund, and the shortfall is never moved onto the originating company. The processing fee is not returned on a refund created from 2026-12-11: your balance is debited the full amount returned to the payer, and `INSUFFICIENT_BALANCE_FOR_REFUND` is evaluated against that amount. Refunds created before that date return the fee in proportion to the refunded amount, except when the refund took the counted volume of your verified CPF or CNPJ below a rewards prize that YuvexPay approved for it. A `FREE` payment was never charged and returns `400 INVALID_STATUS`.",
         "tags": [
           "Payments"
         ],
@@ -1351,7 +1353,7 @@
       "get": {
         "operationId": "getWithdrawalLimits",
         "summary": "Get withdrawal limits",
-        "description": "Retrieve your current withdrawal limits, usage and fee. A reduced \"nightly\" limit applies outside the `dayStartHour`–`dayEndHour` window (BRT); `isNightTime` tells you which one `currentLimit` currently reflects. Day and night share one `used` counter for the whole Brazilian calendar day.",
+        "description": "Retrieve your current withdrawal limits, usage and fee terms. The fee of a withdrawal is `max(feeMinimum, fee + feePercent × amount / 100)`, rounded half up to the cent, and is added on top of `amount`. `maxAmount` is the largest `amount` you can request right now. A reduced \"nightly\" limit applies outside the `dayStartHour`–`dayEndHour` window (BRT); `isNightTime` tells you which one `currentLimit` currently reflects. Day and night share one `used` counter for the whole Brazilian calendar day.",
         "tags": [
           "Withdrawals"
         ],
@@ -1368,7 +1370,10 @@
                   "used": 1200,
                   "remaining": 3800,
                   "isNightTime": false,
-                  "fee": 2.49,
+                  "fee": 0,
+                  "feePercent": 1,
+                  "feeMinimum": 1,
+                  "maxAmount": 3762.38,
                   "dayStartHour": 6,
                   "dayEndHour": 22,
                   "minAmount": 10,
@@ -4074,6 +4079,8 @@
             "description": "`null` while withdrawals are not offered.",
             "required": [
               "fee",
+              "percent",
+              "minimumFee",
               "minAmount",
               "settlementDays"
             ],
@@ -4081,7 +4088,23 @@
               "fee": {
                 "type": "string",
                 "pattern": "^\\d+\\.\\d{2}$",
-                "description": "Fee per PIX withdrawal in BRL."
+                "description": "Fixed part of the PIX withdrawal fee in BRL. `\"0.00\"` when the fee is only a percentage, which does not mean the withdrawal is free: read `percent` and `minimumFee` too."
+              },
+              "percent": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d+\\.\\d{2}$",
+                "description": "Percentage of the withdrawal amount; `\"1.00\"` means 1 %. `null` when there is none."
+              },
+              "minimumFee": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d+\\.\\d{2}$",
+                "description": "Minimum withdrawal fee in BRL. `null` when there is none."
               },
               "minAmount": {
                 "type": "string",
@@ -4783,7 +4806,7 @@
             "minimum": 10,
             "maximum": 1000000,
             "multipleOf": 0.01,
-            "description": "The NET amount in BRL — exactly what the recipient receives. The platform fee is added on top, never deducted: your balance is debited `amount + feeAmount` (returned as `grossAmount`), and that gross is what counts against `INSUFFICIENT_BALANCE`, the daily/nightly limits and the per-transaction cap. The R$10.00 minimum is compared against `amount` (the net); it is the floor the platform never goes below, and the value that actually applies to you is `minAmount` from `GET /v1/withdrawals/limits`. The 1,000,000 ceiling is a request-validation bound, not your limit — the per-transaction cap that applies to your account is returned by `GET /v1/withdrawals/limits`."
+            "description": "The NET amount in BRL — exactly what the recipient receives. The platform fee, `max(feeMinimum, fee + feePercent × amount / 100)` from `GET /v1/withdrawals/limits`, is added on top, never deducted: your balance is debited `amount + feeAmount` (returned as `grossAmount`), and that gross is what counts against `INSUFFICIENT_BALANCE`, the daily/nightly limits and the per-transaction cap. The R$10.00 minimum is compared against `amount` (the net); it is the floor the platform never goes below, and the value that actually applies to you is `minAmount` from `GET /v1/withdrawals/limits`. The 1,000,000 ceiling is a request-validation bound, not your limit — the per-transaction cap that applies to your account is returned by `GET /v1/withdrawals/limits`."
           },
           "method": {
             "type": "string",
@@ -5654,7 +5677,7 @@
           },
           "remaining": {
             "type": "number",
-            "description": "Remaining capacity for the current window, in BRL. Because the fee counts towards the limit, the largest `amount` you can request is `remaining - fee`. When a withdrawal ceiling applies to your account, `remaining` never exceeds what that ceiling still allows, and a request above it fails with `400 INSUFFICIENT_BALANCE`, like one above your available balance."
+            "description": "Remaining capacity for the current window, in BRL. Because the fee counts towards the limit, the largest `amount` you can request is lower than `remaining`; `maxAmount` returns it. When a withdrawal ceiling applies to your account, `remaining` never exceeds what that ceiling still allows, and a request above it fails with `400 INSUFFICIENT_BALANCE`, like one above your available balance."
           },
           "isNightTime": {
             "type": "boolean",
@@ -5662,7 +5685,22 @@
           },
           "fee": {
             "type": "number",
-            "description": "Withdrawal fee, a flat amount in BRL charged on top of `amount`. Read it from here rather than hardcoding it: it is configurable per account."
+            "description": "Fixed part of the withdrawal fee, in BRL. `0` when the fee is only a percentage. The fee of a withdrawal is `max(feeMinimum, fee + feePercent × amount / 100)`, rounded half up to the cent, and is charged on top of `amount`. Read the three fee fields from here rather than hardcoding them: they are configurable per account."
+          },
+          "feePercent": {
+            "type": "number",
+            "description": "Percentage part of the withdrawal fee, applied to `amount`; `1` means 1 %. `0` when the fee has no percentage."
+          },
+          "feeMinimum": {
+            "type": "number",
+            "description": "Minimum withdrawal fee, in BRL. `0` when there is no minimum."
+          },
+          "maxAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Largest `amount` you can request right now, in BRL: the largest value whose `amount + fee` fits in your available balance, the remaining daily or nightly limit, any withdrawal ceiling that applies to your account and `perTransactionLimit`. `null` when no amount at or above `minAmount` fits."
           },
           "dayStartHour": {
             "type": "integer",
@@ -5681,7 +5719,7 @@
               "number",
               "null"
             ],
-            "description": "Largest single withdrawal your account may request, in BRL, or `null` when no account-level cap applies. Like the daily limit it is compared against `amount + fee`, so the largest `amount` you can request is `perTransactionLimit - fee`. A second, lower ceiling can apply on the PIX route that sends the payout; it depends on live routing and is not returned here, but it is still evaluated synchronously: above it the create call fails with `400 WITHDRAWAL_RETRY_LATER`, and below the route minimum with `400 WITHDRAWAL_BELOW_PROVIDER_MINIMUM`."
+            "description": "Largest single withdrawal your account may request, in BRL, or `null` when no account-level cap applies. Like the daily limit it is compared against `amount + fee`, so the largest `amount` you can request is the one whose `amount + fee` fits under it, which `maxAmount` already accounts for. A second, lower ceiling can apply on the PIX route that sends the payout; it depends on live routing and is not returned here, but it is still evaluated synchronously: above it the create call fails with `400 WITHDRAWAL_RETRY_LATER`, and below the route minimum with `400 WITHDRAWAL_BELOW_PROVIDER_MINIMUM`."
           }
         }
       },

@@ -1009,13 +1009,12 @@ again whenever the order changes on the checkout. Below `R$ 1.00`, the fee is
 always passed to the payer. A [free order](#free-orders) has a fee of its own,
 never passed to the payer.
 
-A refund you issue returns the fee in proportion to the refunded amount, unless
-it takes the counted volume of your verified CPF or CNPJ below a rewards prize
-YuvexPay approved for it (see [refunds below a redeemed rewards prize](/guides/refunds#refunds-below-a-redeemed-rewards-prize)).
-A PIX MED that returns funds, a chargeback and a refund YuvexPay makes after a
-[refund request from the payer](/guides/refunds#refunds-requested-by-the-payer)
-do not: your balance is debited the full amount returned to the payer, and
-YuvexPay keeps `feeAmount`.
+The fee is not returned when the payment is refunded, fully or partially, by
+you, after a [refund request from the payer](/guides/refunds#refunds-requested-by-the-payer)
+or by YuvexPay, nor after a PIX MED that returns funds or a chargeback: your
+balance is debited the full amount returned to the payer, and YuvexPay keeps
+`feeAmount`. Refunds created before 2026-12-11 finish under the earlier rule
+(see [fees on refunds, MED and chargebacks](/guides/refunds#fees-on-refunds-med-and-chargebacks)).
 
 ## Splits
 
@@ -1073,26 +1072,26 @@ all.
 the fee is passed to the payer. You keep `netAmount` minus the sum of the
 splits, and the recipients are credited when the payment settles.
 
-For `amount: 49.90` against a `0.80` fee, split 10% to one company and a fixed
+For `amount: 49.90` against a `1.90` fee, split 10% to one company and a fixed
 `R$ 5.00` to another:
 
 | Field | Value | Meaning |
 |-------|-------|---------|
 | `amount` | `49.90` | The gross. Percentage shares are computed from it. |
-| `feeAmount` | `0.80` | Yours. Never apportioned. |
-| `netAmount` | `49.10` | `amount - feeAmount`, before splits. |
+| `feeAmount` | `1.90` | Yours. Never apportioned. |
+| `netAmount` | `48.00` | `amount - feeAmount`, before splits. |
 | First split (`PERCENTAGE`, `10`) | `4.99` | 10% of `49.90`. |
 | Second split (`FIXED`, `5.00`) | `5.00` | Taken as sent. |
-| Your share | `39.11` | `netAmount` minus both splits. |
+| Your share | `38.01` | `netAmount` minus both splits. |
 
 The sum of the splits must be at most `netAmount`. A request that goes over
 fails with `SPLIT_AMOUNT_EXCEEDS_NET` and the response names the overflow.
 Nothing is clamped.
 
 Percentage shares are rounded **down** to the cent, and every remaining cent
-stays with the originating company. On `amount: 100.00` with a `0.80` fee and
+stays with the originating company. On `amount: 100.00` with a `3.40` fee and
 one recipient at `33.33%`, the recipient is credited `33.33` and you keep
-`99.20 - 33.33 = 65.87`.
+`96.60 - 33.33 = 63.27`.
 
 ### Split partners
 
